@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Patients - Hospital Management System</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<script src="js/app.js"></script>
+<script>
+  HMS.guard();
+  HMS.renderShell('patients.html', 'Patients');
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="panel">
+      <div class="panel-header">
+        <h3>All Patients</h3>
+        <div class="toolbar">
+          <div class="search-box">
+            <span>&#128269;</span>
+            <input type="text" id="searchInput" placeholder="Search by name...">
+          </div>
+          <button class="btn btn-primary btn-sm" id="addBtn">+ Add Patient</button>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Name</th><th>Age</th><th>Gender</th><th>Blood Group</th>
+            <th>Phone</th><th>Disease</th><th>Doctor</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="patientRows"></tbody>
+      </table>
+    </div>
+
+    <div class="modal-overlay" id="patientModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3 id="modalTitle">Add Patient</h3>
+          <button class="modal-close" id="modalClose">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="error-msg" id="formError"></div>
+          <form id="patientForm">
+            <input type="hidden" id="patientId">
+            <div class="form-grid">
+              <div class="form-group"><label>Full Name</label><input type="text" id="fName" required></div>
+              <div class="form-group"><label>Age</label><input type="number" id="fAge" min="1" max="130" required></div>
+              <div class="form-group">
+                <label>Gender</label>
+                <select id="fGender"><option>Male</option><option>Female</option><option>Other</option></select>
+              </div>
+              <div class="form-group">
+                <label>Blood Group</label>
+                <select id="fBloodGroup">
+                  <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+                  <option>O+</option><option>O-</option><option>AB+</option><option>AB-</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Phone</label><input type="text" id="fPhone" placeholder="10-digit mobile" required></div>
+              <div class="form-group">
+                <label>Doctor Assigned</label>
+                <select id="fDoctor"></select>
+              </div>
+              <div class="form-group full"><label>Address</label><input type="text" id="fAddress"></div>
+              <div class="form-group full"><label>Disease / Condition</label><input type="text" id="fDisease"></div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" id="cancelBtn">Cancel</button>
+          <button class="btn btn-primary" id="saveBtn">Save Patient</button>
+        </div>
+      </div>
+    </div>
+  `;
+</script>
+<script src="js/patient.js"></script>
+</body>
+</html>

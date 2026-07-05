@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Appointments - Hospital Management System</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<script src="js/app.js"></script>
+<script>
+  HMS.guard();
+  HMS.renderShell('appointments.html', 'Appointments');
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="panel">
+      <div class="panel-header">
+        <h3>All Appointments</h3>
+        <div class="toolbar">
+          <div class="search-box">
+            <span>&#128269;</span>
+            <input type="text" id="searchInput" placeholder="Search by patient ID...">
+          </div>
+          <button class="btn btn-primary btn-sm" id="addBtn">+ Book Appointment</button>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Patient</th><th>Doctor</th><th>Date</th><th>Time</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="apptRows"></tbody>
+      </table>
+    </div>
+
+    <div class="modal-overlay" id="apptModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3 id="modalTitle">Book Appointment</h3>
+          <button class="modal-close" id="modalClose">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="error-msg" id="formError"></div>
+          <form id="apptForm">
+            <input type="hidden" id="apptId">
+            <div class="form-grid">
+              <div class="form-group"><label>Patient</label><select id="fPatient"></select></div>
+              <div class="form-group"><label>Doctor</label><select id="fDoctor"></select></div>
+              <div class="form-group"><label>Date</label><input type="date" id="fDate" required></div>
+              <div class="form-group"><label>Time</label><input type="time" id="fTime" required></div>
+              <div class="form-group full">
+                <label>Status</label>
+                <select id="fStatus">
+                  <option value="SCHEDULED">Scheduled</option>
+                  <option value="COMPLETED">Completed</option>
+                  <option value="CANCELLED">Cancelled</option>
+                </select>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" id="cancelBtn">Cancel</button>
+          <button class="btn btn-primary" id="saveBtn">Save Appointment</button>
+        </div>
+      </div>
+    </div>
+  `;
+</script>
+<script src="js/appointment.js"></script>
+</body>
+</html>

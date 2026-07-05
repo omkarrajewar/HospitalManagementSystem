@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login - Hospital Management System</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="brand">
+      <div class="logo-circle">&#10010;</div>
+      <h1>MediCare HMS</h1>
+      <p class="subtitle">Sign in to manage your hospital</p>
+    </div>
+
+    <div class="error-msg" id="loginError">Invalid username or password.</div>
+
+    <div class="role-select" id="roleSelect">
+      <button type="button" class="active" data-role="ADMIN">Admin</button>
+      <button type="button" data-role="DOCTOR">Doctor</button>
+      <button type="button" data-role="RECEPTIONIST">Receptionist</button>
+    </div>
+
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" placeholder="Enter username" required>
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Enter password" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Sign In</button>
+    </form>
+
+    <p class="demo-hint">Demo logins &mdash; admin/admin123 &middot; doctor/doctor123 &middot; reception/reception123</p>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  let selectedRole = 'ADMIN';
+  document.querySelectorAll('#roleSelect button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#roleSelect button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedRole = btn.dataset.role;
+    });
+  });
+
+  // Demo credential set (frontend-only demo; real app should call the Java/JDBC backend)
+  const DEMO_USERS = {
+    ADMIN: { username: 'admin', password: 'admin123' },
+    DOCTOR: { username: 'doctor', password: 'doctor123' },
+    RECEPTIONIST: { username: 'reception', password: 'reception123' }
+  };
+
+  document.getElementById('loginForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value.trim();
+    const expected = DEMO_USERS[selectedRole];
+    const errorBox = document.getElementById('loginError');
+
+    if (expected && username === expected.username && password === expected.password) {
+      errorBox.classList.remove('show');
+      HMS.setSession({ username, role: selectedRole });
+      window.location.href = 'dashboard.html';
+    } else {
+      errorBox.classList.add('show');
+    }
+  });
+</script>
+</body>
+</html>

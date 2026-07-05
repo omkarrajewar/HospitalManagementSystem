@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reports - Hospital Management System</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<script src="js/app.js"></script>
+<script>
+  HMS.guard();
+  HMS.renderShell('reports.html', 'Reports');
+
+  const data = HMS.getData();
+  const today = HMS.todayStr();
+
+  const dailyPatients = data.patients.length; // demo store has no created_at; shown as total registered
+  const dailyAppointments = data.appointments.filter(a => a.date === today);
+  const revenue = data.bills
+    .filter(b => b.status === 'PAID')
+    .reduce((sum, b) => {
+      const sub = b.consultationFee + b.medicineCharges + b.roomCharges + b.testCharges;
+      return sum + sub + (sub * b.gst / 100);
+    }, 0);
+
+  const doctorWise = {};
+  data.patients.forEach(p => {
+    const doc = data.doctors.find(d => d.id === p.doctorId);
+    const key = doc ? doc.name : 'Unassigned';
+    doctorWise[key] = (doctorWise[key] || 0) + 1;
+  });
+
+  const lowStock = data.medicines.filter(m => m.quantity < 10);
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="panel">
+      <div class="panel-header"><h3>Summary</h3></div>
+      <div class="cards-grid">
+        <div class="stat-card"><div class="stat-value">${dailyPatients}</div><div class="stat-label">Total Patients</div></div>
+        <div class="stat-card"><div class="stat-value">${dailyAppointments.length}</div><div class="stat-label">Today's Appointments</div></div>
+        <div class="stat-card"><div class="stat-value">${HMS.formatCurrency(revenue)}</div><div class="stat-label">Total Revenue (Paid)</div></div>
+        <div class="stat-card"><div class="stat-value">${lowStock.length}</div><div class="stat-label">Low Stock Medicines</div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h3>Doctor-wise Patients</h3></div>
+      <table>
+        <thead><tr><th>Doctor</th><th>Patients Assigned</th></tr></thead>
+        <tbody>
+          ${Object.entries(doctorWise).map(([name, count]) => `
+            <tr><td>${HMS.escapeHtml(name)}</td><td>${count}</td></tr>
+          `).join('') || '<tr><td colspan="2" class="empty-state">No data.</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h3>Appointment Report</h3></div>
+      <table>
+        <thead><tr><th>ID</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
+        <tbody>
+          ${data.appointments.map(a => `
+            <tr><td>${a.id}</td><td>${a.date}</td><td>${a.time}</td><td>${a.status}</td></tr>
+          `).join('') || '<tr><td colspan="4" class="empty-state">No appointments.</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h3>Medicine Stock Report</h3></div>
+      <table>
+        <thead><tr><th>Name</th><th>Company</th><th>Quantity</th><th>Expiry</th></tr></thead>
+        <tbody>
+          ${data.medicines.map(m => `
+            <tr>
+              <td>${HMS.escapeHtml(m.name)}</td>
+              <td>${HMS.escapeHtml(m.company || '')}</td>
+              <td>${m.quantity < 10 ? `<span class="badge badge-danger">${m.quantity}</span>` : m.quantity}</td>
+              <td>${m.expiry || '—'}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+</script>
+</body>
+</html>

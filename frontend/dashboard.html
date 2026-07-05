@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard - Hospital Management System</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<script src="js/app.js"></script>
+<script>
+  HMS.guard();
+  HMS.renderShell('dashboard.html', 'Dashboard');
+
+  const data = HMS.getData();
+  const today = HMS.todayStr();
+  const todaysAppointments = data.appointments.filter(a => a.date === today && a.status !== 'CANCELLED');
+  const lowStock = data.medicines.filter(m => m.quantity < 10);
+  const pendingBills = data.bills.filter(b => b.status === 'PENDING');
+  const revenue = data.bills
+    .filter(b => b.status === 'PAID')
+    .reduce((sum, b) => {
+      const sub = b.consultationFee + b.medicineCharges + b.roomCharges + b.testCharges;
+      return sum + sub + (sub * b.gst / 100);
+    }, 0);
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="cards-grid">
+      <div class="stat-card">
+        <div class="stat-icon">&#128100;</div>
+        <div class="stat-value">${data.patients.length}</div>
+        <div class="stat-label">Total Patients</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">&#127973;</div>
+        <div class="stat-value">${data.doctors.length}</div>
+        <div class="stat-label">Total Doctors</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">&#128197;</div>
+        <div class="stat-value">${todaysAppointments.length}</div>
+        <div class="stat-label">Today's Appointments</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">&#128138;</div>
+        <div class="stat-value">${data.medicines.length}</div>
+        <div class="stat-label">Medicines Available</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">&#128176;</div>
+        <div class="stat-value">${HMS.formatCurrency(revenue)}</div>
+        <div class="stat-label">Revenue</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">&#128179;</div>
+        <div class="stat-value">${pendingBills.length}</div>
+        <div class="stat-label">Pending Bills</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h3>Today's Appointments</h3></div>
+      <table>
+        <thead><tr><th>ID</th><th>Patient</th><th>Doctor</th><th>Time</th><th>Status</th></tr></thead>
+        <tbody>
+          ${todaysAppointments.length ? todaysAppointments.map(a => {
+            const p = data.patients.find(p => p.id === a.patientId);
+            const d = data.doctors.find(d => d.id === a.doctorId);
+            return `<tr>
+              <td>${a.id}</td>
+              <td>${p ? HMS.escapeHtml(p.name) : '—'}</td>
+              <td>${d ? HMS.escapeHtml(d.name) : '—'}</td>
+              <td>${a.time}</td>
+              <td><span class="badge badge-info">${a.status}</span></td>
+            </tr>`;
+          }).join('') : `<tr><td colspan="5" class="empty-state">No appointments scheduled for today.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h3>Low Stock Alerts</h3></div>
+      <table>
+        <thead><tr><th>Medicine</th><th>Company</th><th>Quantity</th><th>Expiry</th></tr></thead>
+        <tbody>
+          ${lowStock.length ? lowStock.map(m => `
+            <tr>
+              <td>${HMS.escapeHtml(m.name)}</td>
+              <td>${HMS.escapeHtml(m.company)}</td>
+              <td><span class="badge badge-danger">${m.quantity} left</span></td>
+              <td>${m.expiry}</td>
+            </tr>`).join('') : `<tr><td colspan="4" class="empty-state">All medicines are sufficiently stocked.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  `;
+</script>
+</body>
+</html>

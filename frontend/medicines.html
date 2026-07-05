@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medicines - Hospital Management System</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<script src="js/app.js"></script>
+<script>
+  HMS.guard();
+  HMS.renderShell('medicines.html', 'Medicines');
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="panel">
+      <div class="panel-header">
+        <h3>Medicine Inventory</h3>
+        <div class="toolbar">
+          <div class="search-box">
+            <span>&#128269;</span>
+            <input type="text" id="searchInput" placeholder="Search by name...">
+          </div>
+          <button class="btn btn-primary btn-sm" id="addBtn">+ Add Medicine</button>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>ID</th><th>Name</th><th>Company</th><th>Price</th><th>Quantity</th><th>Expiry</th><th>Actions</th></tr></thead>
+        <tbody id="medRows"></tbody>
+      </table>
+    </div>
+
+    <div class="modal-overlay" id="medModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3 id="modalTitle">Add Medicine</h3>
+          <button class="modal-close" id="modalClose">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="error-msg" id="formError"></div>
+          <form id="medForm">
+            <input type="hidden" id="medId">
+            <div class="form-grid">
+              <div class="form-group full"><label>Medicine Name</label><input type="text" id="fName" required></div>
+              <div class="form-group"><label>Company</label><input type="text" id="fCompany"></div>
+              <div class="form-group"><label>Price</label><input type="number" id="fPrice" min="0" step="0.01" required></div>
+              <div class="form-group"><label>Quantity</label><input type="number" id="fQuantity" min="0" required></div>
+              <div class="form-group"><label>Expiry Date</label><input type="date" id="fExpiry"></div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" id="cancelBtn">Cancel</button>
+          <button class="btn btn-primary" id="saveBtn">Save Medicine</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  let data = HMS.getData();
+  let editingId = null;
+  const modal = document.getElementById('medModal');
+  const formError = document.getElementById('formError');
+
+  function renderRows(filterText = '') {
+    const rows = data.medicines.filter(m => m.name.toLowerCase().includes(filterText.toLowerCase()));
+    const tbody = document.getElementById('medRows');
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No medicines found.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = rows.map(m => `
+      <tr>
+        <td>${m.id}</td>
+        <td>${HMS.escapeHtml(m.name)}</td>
+        <td>${HMS.escapeHtml(m.company || '')}</td>
+        <td>${HMS.formatCurrency(m.price)}</td>
+        <td>${m.quantity < 10
+          ? `<span class="badge badge-danger">${m.quantity} (low)</span>`
+          : `<span class="badge badge-success">${m.quantity}</span>`}</td>
+        <td>${m.expiry || '—'}</td>
+        <td class="row-actions">
+          <button class="icon-btn edit-btn" data-id="${m.id}" title="Edit">&#9998;</button>
+          <button class="icon-btn delete-btn" data-id="${m.id}" title="Delete">&#128465;</button>
+        </td>
+      </tr>`
+    ).join('');
+    tbody.querySelectorAll('.edit-btn').forEach(btn => btn.addEventListener('click', () => openModal(Number(btn.dataset.id))));
+    tbody.querySelectorAll('.delete-btn').forEach(btn => btn.addEventListener('click', () => deleteMed(Number(btn.dataset.id))));
+  }
+
+  function openModal(id = null) {
+    editingId = id;
+    formError.classList.remove('show');
+    if (id) {
+      const m = data.medicines.find(m => m.id === id);
+      document.getElementById('modalTitle').textContent = 'Update Medicine';
+      document.getElementById('medId').value = m.id;
+      document.getElementById('fName').value = m.name;
+      document.getElementById('fCompany').value = m.company;
+      document.getElementById('fPrice').value = m.price;
+      document.getElementById('fQuantity').value = m.quantity;
+      document.getElementById('fExpiry').value = m.expiry;
+    } else {
+      document.getElementById('modalTitle').textContent = 'Add Medicine';
+      document.getElementById('medForm').reset();
+      document.getElementById('medId').value = '';
+    }
+    modal.classList.add('open');
+  }
+
+  function closeModal() { modal.classList.remove('open'); }
+
+  function saveMed() {
+    const name = document.getElementById('fName').value.trim();
+    const price = Number(document.getElementById('fPrice').value);
+    const quantity = Number(document.getElementById('fQuantity').value);
+    if (!name) { formError.textContent = 'Medicine name is required.'; formError.classList.add('show'); return; }
+    if (price < 0 || quantity < 0) { formError.textContent = 'Price and quantity cannot be negative.'; formError.classList.add('show'); return; }
+
+    const med = {
+      id: editingId || HMS.nextId(data.medicines),
+      name, company: document.getElementById('fCompany').value.trim(),
+      price, quantity,
+      expiry: document.getElementById('fExpiry').value
+    };
+    if (editingId) {
+      data.medicines = data.medicines.map(m => m.id === editingId ? med : m);
+    } else {
+      data.medicines.push(med);
+    }
+    HMS.saveData(data);
+    closeModal();
+    renderRows(document.getElementById('searchInput').value);
+  }
+
+  function deleteMed(id) {
+    if (!confirm('Delete this medicine?')) return;
+    data.medicines = data.medicines.filter(m => m.id !== id);
+    HMS.saveData(data);
+    renderRows(document.getElementById('searchInput').value);
+  }
+
+  document.getElementById('addBtn').addEventListener('click', () => openModal());
+  document.getElementById('modalClose').addEventListener('click', closeModal);
+  document.getElementById('cancelBtn').addEventListener('click', closeModal);
+  document.getElementById('saveBtn').addEventListener('click', saveMed);
+  document.getElementById('searchInput').addEventListener('input', (e) => renderRows(e.target.value));
+
+  renderRows();
+</script>
+</body>
+</html>
